@@ -8,6 +8,7 @@ import (
 	"fyne.io/fyne/v2/app"
 
 	"music-player/internal/audio"
+	"music-player/internal/ui"
 	uitheme "music-player/internal/ui/theme"
 )
 
@@ -20,12 +21,11 @@ func main() {
 	window := a.NewWindow("Music Player")
 
 	engine := audio.NewEngine()
-	u := newUI(a, window, engine)
+	u := ui.New(a, window, engine)
 	engine.SetOnEnd(func(id int) {
 		fyne.Do(func() {
 			if engine.IsCurrent(id) {
-				u.player.Next()
-				u.refresh()
+				u.TrackEnded()
 			}
 		})
 	})
@@ -33,7 +33,7 @@ func main() {
 	// Оновлюємо прогрес кілька разів на секунду
 	go func() {
 		for range time.Tick(200 * time.Millisecond) {
-			fyne.Do(u.refresh)
+			fyne.Do(u.Refresh)
 		}
 	}()
 

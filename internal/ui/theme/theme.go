@@ -25,6 +25,9 @@ const (
 	GlassBorderWidth float32 = 1
 )
 
+// selectionAlpha — непрозорість акценту під виділеним рядком.
+const selectionAlpha = 0x2b
+
 // Theme — тема Fyne з кольорами Dark або Light; решту бере зі стандартної.
 type Theme struct {
 	fyne.Theme
@@ -84,7 +87,7 @@ func (t *Theme) Color(name fyne.ThemeColorName, system fyne.ThemeVariant) color.
 	case theme.ColorNameForegroundOnPrimary:
 		return p.OnAccent
 	case theme.ColorNameFocus, theme.ColorNameSelection:
-		return withAlpha(p.Accent, 0x40)
+		return withAlpha(p.Accent, selectionAlpha)
 	case theme.ColorNameButton, theme.ColorNameDisabledButton,
 		theme.ColorNameInputBackground, theme.ColorNameInputBorder:
 		return p.Fill

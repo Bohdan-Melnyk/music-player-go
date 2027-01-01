@@ -67,6 +67,10 @@ func TestContrastOnGlass(t *testing.T) {
 			check(t, name+": текст на склі", p.Text, glass, 7)
 			check(t, name+": другорядний текст на склі", p.Muted, glass, 4.5)
 			check(t, name+": акцент на склі", p.Accent, glass, 3)
+
+			selected := over(withAlpha(p.Accent, selectionAlpha), glass)
+			check(t, name+": назва у виділеному рядку", p.Text, selected, 7)
+			check(t, name+": виконавець у виділеному рядку", p.Muted, selected, 4.5)
 		}
 		check(t, name+": текст у меню", p.Text, p.Surface, 7)
 		check(t, name+": другорядний текст у меню", p.Muted, p.Surface, 4.5)
