@@ -14,6 +14,7 @@ import (
 
 	"music-player/internal/model"
 	"music-player/internal/player"
+	uitheme "music-player/internal/ui/theme"
 )
 
 // trackRow — рядок плейлиста: клік виділяє, подвійний клік відтворює.
@@ -33,6 +34,7 @@ func (r *trackRow) Tapped(*fyne.PointEvent)       { r.onTap() }
 func (r *trackRow) DoubleTapped(*fyne.PointEvent) { r.onDoubleTap() }
 
 type ui struct {
+	app    fyne.App
 	window fyne.Window
 	engine player.Engine
 	player *player.Controller
@@ -43,14 +45,14 @@ type ui struct {
 	progress *widget.Slider
 	volume   *widget.Slider
 
-	open, prev, play, next, stop *widget.Button
+	open, prev, play, next, stop, theme *widget.Button
 
 	seeking  bool // користувач тягне повзунок
 	updating bool // повзунок рухає програма
 }
 
-func newUI(window fyne.Window, engine player.Engine) *ui {
-	u := &ui{window: window, engine: engine, player: player.New(engine)}
+func newUI(a fyne.App, window fyne.Window, engine player.Engine) *ui {
+	u := &ui{app: a, window: window, engine: engine, player: player.New(engine)}
 
 	u.title = widget.NewLabel("Оберіть файл для відтворення")
 	u.title.Truncation = fyne.TextTruncateEllipsis
@@ -110,6 +112,7 @@ func newUI(window fyne.Window, engine player.Engine) *ui {
 	u.play = button(theme.MediaPlayIcon(), u.player.TogglePlayPause)
 	u.next = button(theme.MediaSkipNextIcon(), u.player.Next)
 	u.stop = button(theme.MediaStopIcon(), u.player.Stop)
+	u.theme = widget.NewButtonWithIcon("", theme.ColorPaletteIcon(), u.showThemeMenu)
 
 	u.player.OnTrackChanged = func() {
 		current := u.player.Current()
@@ -128,6 +131,7 @@ func newUI(window fyne.Window, engine player.Engine) *ui {
 		u.time,
 		widget.NewIcon(theme.VolumeUpIcon()),
 		container.NewGridWrap(fyne.NewSize(90, u.volume.MinSize().Height), u.volume),
+		u.theme,
 	)
 	controls := container.NewBorder(nil, nil, buttons, right, u.progress)
 	window.SetContent(container.NewPadded(container.NewBorder(u.title, controls, nil, nil, u.list)))
@@ -160,6 +164,22 @@ func (u *ui) refresh() {
 	u.updating = true
 	u.progress.SetValue(fraction)
 	u.updating = false
+}
+
+// showThemeMenu показує вибір теми над кнопкою.
+func (u *ui) showThemeMenu() {
+	current := uitheme.LoadMode(u.app.Preferences())
+	item := func(label string, mode uitheme.Mode) *fyne.MenuItem {
+		i := fyne.NewMenuItem(label, func() { uitheme.SetMode(u.app, mode) })
+		i.Checked = mode == current
+		return i
+	}
+	menu := widget.NewPopUpMenu(fyne.NewMenu("",
+		item("Як у системі", uitheme.ModeSystem),
+		item("Темна", uitheme.ModeDark),
+		item("Світла", uitheme.ModeLight),
+	), u.window.Canvas())
+	menu.ShowAtRelativePosition(fyne.NewPos(0, -menu.MinSize().Height), u.theme)
 }
 
 // openFiles показує системний діалог вибору кількох файлів.

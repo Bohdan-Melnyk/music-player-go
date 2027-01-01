@@ -22,6 +22,8 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+
+	uitheme "music-player/internal/ui/theme"
 )
 
 const (
@@ -30,87 +32,19 @@ const (
 	trackCount   = 60
 )
 
-// palette — кольори однієї теми.
-type palette struct {
-	variant             fyne.ThemeVariant
-	base                color.NRGBA
-	blobs               []blob
-	tint, border        color.NRGBA
-	shadow              color.NRGBA
-	text, muted, accent color.NRGBA
-}
-
-// blob — кольорова пляма фону; координати й радіус у частках вікна.
-type blob struct {
-	x, y, r float64
-	c       color.NRGBA
-}
-
-var dark = palette{
-	variant: theme.VariantDark,
-	base:    color.NRGBA{0x12, 0x10, 0x22, 0xff},
-	blobs: []blob{
-		{0.10, 0.15, 0.55, color.NRGBA{0x52, 0x3a, 0xc8, 0xff}},
-		{0.45, 1.00, 0.50, color.NRGBA{0x1c, 0x62, 0xd0, 0xff}},
-		{0.95, 0.10, 0.45, color.NRGBA{0xc0, 0x42, 0x78, 0xff}},
-		{1.00, 0.70, 0.40, color.NRGBA{0xf0, 0x86, 0x58, 0xff}},
-	},
-	tint:   color.NRGBA{0x14, 0x12, 0x20, 0x99},
-	border: color.NRGBA{0xff, 0xff, 0xff, 0x2e},
-	shadow: color.NRGBA{0x00, 0x00, 0x00, 0x80},
-	text:   color.NRGBA{0xff, 0xff, 0xff, 0xff},
-	muted:  color.NRGBA{0xff, 0xff, 0xff, 0xa6},
-	accent: color.NRGBA{0x8f, 0x7c, 0xff, 0xff},
-}
-
-var light = palette{
-	variant: theme.VariantLight,
-	base:    color.NRGBA{0xe6, 0xe0, 0xee, 0xff},
-	blobs: []blob{
-		{0.10, 0.15, 0.55, color.NRGBA{0xff, 0xc6, 0xac, 0xff}},
-		{0.45, 1.00, 0.50, color.NRGBA{0xc4, 0xe2, 0xee, 0xff}},
-		{0.95, 0.10, 0.45, color.NRGBA{0xbc, 0xce, 0xff, 0xff}},
-		{1.00, 0.80, 0.40, color.NRGBA{0xff, 0xb0, 0xc2, 0xff}},
-	},
-	tint:   color.NRGBA{0xff, 0xff, 0xff, 0x8c},
-	border: color.NRGBA{0xff, 0xff, 0xff, 0xcc},
-	shadow: color.NRGBA{0x30, 0x20, 0x50, 0x48},
-	text:   color.NRGBA{0x16, 0x14, 0x1e, 0xff},
-	muted:  color.NRGBA{0x16, 0x14, 0x1e, 0xa6},
-	accent: color.NRGBA{0x7a, 0x5c, 0xf0, 0xff},
-}
-
-// forcedTheme — стандартна тема Fyne з фіксованим варіантом.
-type forcedTheme struct {
-	fyne.Theme
-	p palette
-}
-
-func (t forcedTheme) Color(name fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color {
-	switch name {
-	case theme.ColorNamePrimary:
-		return t.p.accent
-	case theme.ColorNameForeground:
-		return t.p.text
-	case theme.ColorNameSeparator, theme.ColorNameShadow: // тінь — це смуга біля краю прокрутки
-		return color.Transparent
-	}
-	return t.Theme.Color(name, t.p.variant)
-}
-
 // backdrop малює фон один раз у малому розмірі, далі його розтягує GPU.
-func backdrop(p palette) *canvas.Image {
+func backdrop(p uitheme.Palette) *canvas.Image {
 	const w, h = 320, 200
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))
 	for y := range h {
 		for x := range w {
-			r, g, b := float64(p.base.R), float64(p.base.G), float64(p.base.B)
-			for _, s := range p.blobs {
-				dx, dy := float64(x)/w-s.x, float64(y)/h-s.y
-				k := math.Exp(-(dx*dx + dy*dy) / (s.r * s.r) * 2.5)
-				r += (float64(s.c.R) - r) * k
-				g += (float64(s.c.G) - g) * k
-				b += (float64(s.c.B) - b) * k
+			r, g, b := float64(p.Base.R), float64(p.Base.G), float64(p.Base.B)
+			for _, s := range p.Blobs {
+				dx, dy := float64(x)/w-s.X, float64(y)/h-s.Y
+				k := math.Exp(-(dx*dx + dy*dy) / (s.R * s.R) * 2.5)
+				r += (float64(s.Color.R) - r) * k
+				g += (float64(s.Color.G) - g) * k
+				b += (float64(s.Color.B) - b) * k
 			}
 			img.SetNRGBA(x, y, color.NRGBA{uint8(r), uint8(g), uint8(b), 0xff})
 		}
@@ -122,19 +56,17 @@ func backdrop(p palette) *canvas.Image {
 }
 
 // glass кладе вміст на скло: тінь, розмиття, тонування з обводкою.
-func glass(p palette, blurRadius float32, content fyne.CanvasObject) fyne.CanvasObject {
+func glass(p uitheme.Palette, blurRadius float32, content fyne.CanvasObject) fyne.CanvasObject {
 	const corner = islandHeight / 2
 
 	shadow := canvas.NewRectangle(color.Transparent)
 	shadow.CornerRadius = corner
-	shadow.Shadow = canvas.Shadow{
-		Color: p.shadow, BlurRadius: 24, Offset: fyne.NewPos(0, 6), Variant: canvas.DropShadow,
-	}
+	shadow.Shadow = uitheme.GlassShadow(theme.Current(), fyne.CurrentApp().Settings().ThemeVariant())
 
-	tint := canvas.NewRectangle(p.tint)
+	tint := canvas.NewRectangle(p.GlassTint)
 	tint.CornerRadius = corner
-	tint.StrokeColor = p.border
-	tint.StrokeWidth = 1
+	tint.StrokeColor = p.GlassBorder
+	tint.StrokeWidth = uitheme.GlassBorderWidth
 
 	layers := []fyne.CanvasObject{shadow}
 	if blurRadius > 0 {
@@ -182,21 +114,21 @@ func transport() fyne.CanvasObject {
 		icon(theme.MediaSkipPreviousIcon()), icon(theme.MediaPauseIcon()), icon(theme.MediaSkipNextIcon())))
 }
 
-func nowPlaying(p palette) fyne.CanvasObject {
-	cover := canvas.NewRectangle(p.accent)
+func nowPlaying(p uitheme.Palette) fyne.CanvasObject {
+	cover := canvas.NewRectangle(p.Accent)
 	cover.CornerRadius = 10
 	info := container.New(layout.NewCustomPaddedVBoxLayout(0),
-		text("Northern Lights", p.text, 15, true),
-		text("The Quiet Hours", p.muted, 12, false))
+		text("Northern Lights", p.Text, 15, true),
+		text("The Quiet Hours", p.Muted, 12, false))
 	return container.NewBorder(nil, nil,
 		container.New(layout.NewCustomPaddedLayout(0, 0, 0, 10),
 			container.NewCenter(container.NewGridWrap(fyne.NewSquareSize(40), cover))),
-		container.NewCenter(text("1:23 / 3:34", p.muted, 12, false)),
+		container.NewCenter(text("1:23 / 3:34", p.Muted, 12, false)),
 		container.NewVBox(layout.NewSpacer(), info, layout.NewSpacer()))
 }
 
-func volume(p palette) fyne.CanvasObject {
-	level := canvas.NewRectangle(p.accent)
+func volume(p uitheme.Palette) fyne.CanvasObject {
+	level := canvas.NewRectangle(p.Accent)
 	level.CornerRadius = 6
 	return container.NewCenter(container.NewHBox(
 		container.NewGridWrap(fyne.NewSquareSize(24), widget.NewIcon(theme.VolumeUpIcon())),
@@ -205,19 +137,21 @@ func volume(p palette) fyne.CanvasObject {
 
 func main() {
 	useLight := flag.Bool("light", false, "світла тема")
-	radius := flag.Float64("blur", 20, "радіус розмиття, 0 вимикає його")
+	radius := flag.Float64("blur", float64(uitheme.GlassBlurRadius), "радіус розмиття, 0 вимикає його")
 	islands := flag.Int("islands", 1, "кількість острівців: 1 або 3")
 	bench := flag.Duration("bench", 0, "прокручувати список стільки часу, вивести кадри й вийти")
 	shot := flag.String("shot", "", "зберегти знімок у PNG і вийти")
 	flag.Parse()
 
-	p := dark
+	mode := uitheme.ModeDark
 	if *useLight {
-		p = light
+		mode = uitheme.ModeLight
 	}
 
 	a := app.New()
-	a.Settings().SetTheme(forcedTheme{theme.DefaultTheme(), p})
+	th := uitheme.New(mode)
+	a.Settings().SetTheme(th)
+	p := th.Palette(a.Settings().ThemeVariant())
 	w := a.NewWindow("Glass prototype")
 	w.SetPadded(false)
 

@@ -32,6 +32,7 @@ go test ./...
 ## Структура
 
 - `main.go`, `ui.go` — вікно та елементи керування (Fyne)
+- `internal/ui/theme` — темна та світла теми, збереження вибору
 - `internal/player` — плейлист і логіка перемикання треків
 - `internal/audio` — відтворення (beep); MP3 і WAV декодуються бібліотекою,
   M4A та AAC — засобами Windows (Media Foundation), тому лише у Windows

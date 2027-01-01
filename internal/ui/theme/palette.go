@@ -1,0 +1,80 @@
+package theme
+
+import "image/color"
+
+// Palette — семантичні кольори однієї теми.
+type Palette struct {
+	Base  color.NRGBA // основа фону вікна
+	Blobs []Blob      // кольорові плями поверх основи
+
+	GlassTint   color.NRGBA // тонування скла
+	GlassBorder color.NRGBA // обводка скла
+	GlassShadow color.NRGBA // тінь під острівцем
+	Surface     color.NRGBA // непрозоре тло меню й діалогів
+
+	Text     color.NRGBA
+	Muted    color.NRGBA // другорядний текст
+	Disabled color.NRGBA
+
+	Accent   color.NRGBA
+	OnAccent color.NRGBA // текст та іконки на акценті
+	Glow     color.NRGBA // світіння кнопок і хвилі
+
+	Fill    color.NRGBA // тло кнопок, полів і доріжок повзунків
+	Hover   color.NRGBA
+	Pressed color.NRGBA
+}
+
+// Blob — кольорова пляма фону; координати й радіус у частках вікна.
+type Blob struct {
+	X, Y, R float64
+	Color   color.NRGBA
+}
+
+// Dark — темне скло.
+var Dark = Palette{
+	Base: color.NRGBA{0x12, 0x10, 0x22, 0xff},
+	Blobs: []Blob{
+		{0.10, 0.15, 0.55, color.NRGBA{0x52, 0x3a, 0xc8, 0xff}},
+		{0.45, 1.00, 0.50, color.NRGBA{0x1c, 0x62, 0xd0, 0xff}},
+		{0.95, 0.10, 0.45, color.NRGBA{0xc0, 0x42, 0x78, 0xff}},
+		{1.00, 0.70, 0.40, color.NRGBA{0xf0, 0x86, 0x58, 0xff}},
+	},
+	GlassTint:   color.NRGBA{0x14, 0x12, 0x20, 0xa6},
+	GlassBorder: color.NRGBA{0xff, 0xff, 0xff, 0x2e},
+	GlassShadow: color.NRGBA{0x00, 0x00, 0x00, 0x80},
+	Surface:     color.NRGBA{0x22, 0x1f, 0x33, 0xff},
+	Text:        color.NRGBA{0xff, 0xff, 0xff, 0xff},
+	Muted:       color.NRGBA{0xff, 0xff, 0xff, 0xa6},
+	Disabled:    color.NRGBA{0xff, 0xff, 0xff, 0x59},
+	Accent:      color.NRGBA{0x8f, 0x7c, 0xff, 0xff},
+	OnAccent:    color.NRGBA{0x14, 0x12, 0x1e, 0xff},
+	Glow:        color.NRGBA{0x8f, 0x7c, 0xff, 0x80},
+	Fill:        color.NRGBA{0xff, 0xff, 0xff, 0x1f},
+	Hover:       color.NRGBA{0xff, 0xff, 0xff, 0x14},
+	Pressed:     color.NRGBA{0xff, 0xff, 0xff, 0x33},
+}
+
+// Light — світле скло.
+var Light = Palette{
+	Base: color.NRGBA{0xe6, 0xe0, 0xee, 0xff},
+	Blobs: []Blob{
+		{0.10, 0.15, 0.55, color.NRGBA{0xff, 0xc6, 0xac, 0xff}},
+		{0.45, 1.00, 0.50, color.NRGBA{0xc4, 0xe2, 0xee, 0xff}},
+		{0.95, 0.10, 0.45, color.NRGBA{0xbc, 0xce, 0xff, 0xff}},
+		{1.00, 0.80, 0.40, color.NRGBA{0xff, 0xb0, 0xc2, 0xff}},
+	},
+	GlassTint:   color.NRGBA{0xff, 0xff, 0xff, 0x8c},
+	GlassBorder: color.NRGBA{0xff, 0xff, 0xff, 0xcc},
+	GlassShadow: color.NRGBA{0x30, 0x20, 0x50, 0x48},
+	Surface:     color.NRGBA{0xf7, 0xf4, 0xfa, 0xff},
+	Text:        color.NRGBA{0x16, 0x14, 0x1e, 0xff},
+	Muted:       color.NRGBA{0x16, 0x14, 0x1e, 0xa6},
+	Disabled:    color.NRGBA{0x16, 0x14, 0x1e, 0x59},
+	Accent:      color.NRGBA{0x7a, 0x5c, 0xf0, 0xff},
+	OnAccent:    color.NRGBA{0xff, 0xff, 0xff, 0xff},
+	Glow:        color.NRGBA{0x7a, 0x5c, 0xf0, 0x66},
+	Fill:        color.NRGBA{0x16, 0x14, 0x1e, 0x1a},
+	Hover:       color.NRGBA{0x16, 0x14, 0x1e, 0x0f},
+	Pressed:     color.NRGBA{0x16, 0x14, 0x1e, 0x26},
+}
